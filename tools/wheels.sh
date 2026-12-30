@@ -6,12 +6,32 @@ mkdir -p wheels src
 for p in lz4==4.4.5 brotli==1.2.0 texture2ddecoder==1.0.6 etcpak==0.9.15 astc_encoder_py==0.1.12 cricodecs==1.2.0 UnityPy==1.25.4; do
     curl -sSfL -o "src/${p/==/-}.tar.gz" "$(curl -s "https://pypi.org/pypi/${p%==*}/${p#*==}/json" | python -c 'import json,sys;print(next(u["url"] for u in json.load(sys.stdin)["urls"] if u["packagetype"]=="sdist"))')"
 done
-for f in src/*.tar.gz; do
-    d="src/$(basename "$f" .tar.gz)"
+unpack() {
+    local d="src/$(basename "$1" .tar.gz)"
     mkdir -p "$d"
-    tar xzf "$f" -C "$d" --strip-components=1
+    tar xzf "$1" -C "$d" --strip-components=1
+    echo "$d"
+}
+build() {
+    CIBW_BUILD="cp313-*" CIBW_ARCHS=arm64_v8a CIBW_TEST_SKIP="*" cibuildwheel --platform android --output-dir wheels "$1"
+}
+
+# cricodecs needs C++23 headers (<flat_map>) that the usual compiler (NDK 27) doesn't have. Python's build
+# scripts ask for NDK 27 by its folder name, so NDK 29 stands in under that name while this one is built.
+ndk="$ANDROID_HOME/ndk"
+yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" >/dev/null || true
+test -d "$ndk/29.0.14206865"
+if [ -e "$ndk/27.3.13750724" ]; then sudo mv "$ndk/27.3.13750724" "$ndk/27.saved"; fi
+sudo ln -s "$ndk/29.0.14206865" "$ndk/27.3.13750724"
+CIBW_ENVIRONMENT='LDFLAGS="$LDFLAGS -static-libstdc++"' build "$(unpack src/cricodecs-*.tar.gz)"
+sudo rm "$ndk/27.3.13750724"
+if [ -e "$ndk/27.saved" ]; then sudo mv "$ndk/27.saved" "$ndk/27.3.13750724"; fi
+
+for f in src/*.tar.gz; do
+    case "$f" in *cricodecs*) continue ;; esac
+    d=$(unpack "$f")
     # These two only know the desktop names of 64-bit ARM.
     case "$d" in *etcpak*|*astc*) sed -i 's/("arm64", "aarch64")/("arm64", "aarch64", "arm64_v8a")/' "$d/setup.py" ;; esac
-    CIBW_BUILD="cp313-*" CIBW_ARCHS=arm64_v8a CIBW_TEST_SKIP="*" cibuildwheel --platform android --output-dir wheels "$d"
+    build "$d"
 done
 ls -l wheels
