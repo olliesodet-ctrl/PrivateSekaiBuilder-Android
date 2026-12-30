@@ -1,0 +1,41 @@
+name: Build APK
+on:
+  push:
+    branches: [android-app]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3" }
+      - uses: actions/cache@v4
+        id: wheels
+        with:
+          path: wheels
+          key: wheels-${{ hashFiles('tools/wheels.sh') }}
+      - name: Build the Python parts for Android
+        if: steps.wheels.outputs.cache-hit != 'true'
+        run: set -o pipefail; bash tools/wheels.sh 2>&1 | tee build.log
+      - name: Build the APK
+        run: set -o pipefail; gradle --no-daemon assembleDebug 2>&1 | tee build.log
+      - name: Publish it under Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk SongBuilder.apk
+          gh release delete apk --yes --cleanup-tag || true
+          gh release create apk SongBuilder.apk --target "$GITHUB_SHA" --title "Song Builder for Android" \
+            --notes "Tap SongBuilder.apk below to download. 64-bit Android 7 or newer."
+      - name: Report a failure where it can be read
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" -f body="Build failed:$(printf '\n\n```\n'; tail -c 30000 build.log 2>/dev/null; printf '\n```')" || true

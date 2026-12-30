@@ -7,3 +7,8 @@ sekaipv-builder -> python (releases)
 - cd /path/to/folder
 - pip install -r requirements.txt
 - click start.command 
+
+# Android app
+Download `SongBuilder.apk` from the [Releases page](../../releases/tag/apk). It needs a 64-bit phone with Android 7 or newer.
+
+The app is the page from web.zip plus the Python code of the [desktop builder](https://github.com/mizuuakiyaa/PrivateSekaiBuilder/releases/tag/builder), which is licensed GNU AGPL v3 (see `app/LICENSE`).

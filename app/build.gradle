@@ -1,0 +1,45 @@
+plugins {
+    id "com.android.application"
+    id "com.chaquo.python"
+}
+
+android {
+    namespace "com.privatesekai.builder"
+    compileSdk 35
+    defaultConfig {
+        applicationId "com.privatesekai.builder"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+        ndk { abiFilters "arm64-v8a" }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version "3.13"
+        pip {
+            // --no-deps: UnityPy also asks for a desktop sound library that the builder never uses.
+            options "--no-deps", "--find-links", rootProject.file("wheels").absolutePath
+            install "pillow==11.0.0"
+            install "lz4==4.4.5"
+            install "brotli==1.2.0"
+            install "texture2ddecoder==1.0.6"
+            install "etcpak==0.9.15"
+            install "astc_encoder_py==0.1.12"
+            install "cricodecs==1.2.0"
+            install "UnityPy==1.25.4"
+            install "rg-converters==3.2.2"
+            install "attrs==26.1.0"
+            install "tpk_ar==0.2.4"
+            install "archspec==0.2.7"
+            install "fsspec==2026.9.0"
+        }
+        extractPackages "UnityPy", "archspec", "bases"
+    }
+}
