@@ -10,8 +10,8 @@ android {
         applicationId "com.privatesekai.builder"
         minSdk 28
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.1"
         ndk { abiFilters "arm64-v8a" }
     }
     compileOptions {
@@ -27,6 +27,9 @@ chaquopy {
             // --no-deps: UnityPy also asks for a desktop sound library that the builder never uses.
             options "--no-deps", "--find-links", rootProject.file("wheels").absolutePath
             install "pillow==11.0.0"
+            install "chaquopy-libjpeg"   // pillow needs these, and --no-deps skips them
+            install "chaquopy-freetype"
+            install "chaquopy-libpng"
             install "lz4==4.4.5"
             install "brotli==1.2.0"
             install "texture2ddecoder==1.0.6"
