@@ -26,7 +26,9 @@ sudo ln -s "$ndk/29.0.14206865" "$ndk/27.3.13750724"
 d=$(unpack src/cricodecs-*.tar.gz)
 # Even NDK 29 has no <flat_set>. std::set does the same job in the two places it is used.
 sed -i 's/#include <flat_set>/#include <set>/; s/std::flat_set/std::set/g' "$d"/CriCodecs/src/usm/usm_reader.cpp "$d"/CriCodecs/src/cvm/cvm_reader.cpp
-CIBW_ENVIRONMENT='ANDROID_API_LEVEL=28 LDFLAGS="$LDFLAGS -static-libstdc++ -lpython3.13" CMAKE_ARGS=-DCMAKE_CXX_SCAN_FOR_MODULES=OFF' build "$d"
+# Android wants extension modules linked to libpython, which this project's CMake files don't do.
+echo 'target_link_libraries(cricodecs PRIVATE "${CMAKE_FIND_ROOT_PATH}/lib/libpython3.13.so")' >> "$d"/PyCriCodecs/CMakeLists.txt
+CIBW_ENVIRONMENT='ANDROID_API_LEVEL=28 LDFLAGS="$LDFLAGS -static-libstdc++" CMAKE_ARGS=-DCMAKE_CXX_SCAN_FOR_MODULES=OFF' build "$d"
 sudo rm "$ndk/27.3.13750724"
 if [ -e "$ndk/27.saved" ]; then sudo mv "$ndk/27.saved" "$ndk/27.3.13750724"; fi
 
