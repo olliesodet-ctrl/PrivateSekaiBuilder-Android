@@ -4,7 +4,7 @@ set -euo pipefail
 pip install cibuildwheel
 mkdir -p wheels src
 for p in lz4==4.4.5 brotli==1.2.0 texture2ddecoder==1.0.6 etcpak==0.9.15 astc_encoder_py==0.1.12 cricodecs==1.2.0 UnityPy==1.25.4; do
-    curl -sSfL -o "src/${p/==/-}.tar.gz" "$(curl -s "https://pypi.org/pypi/${p%==*}/${p#*==}/json" | python -c 'import json,sys;print(next(u["url"] for u in json.load(sys.stdin)["urls"] if u["packagetype"]=="sdist"))')"
+    curl -sSfL --retry 5 --retry-all-errors -o "src/${p/==/-}.tar.gz" "$(curl -sSf --retry 5 --retry-all-errors "https://pypi.org/pypi/${p%==*}/${p#*==}/json" | python -c 'import json,sys;print(next(u["url"] for u in json.load(sys.stdin)["urls"] if u["packagetype"]=="sdist"))')"
 done
 unpack() {
     local d="src/$(basename "$1" .tar.gz)"
