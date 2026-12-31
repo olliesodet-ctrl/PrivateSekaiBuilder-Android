@@ -39,4 +39,6 @@ for f in src/*.tar.gz; do
     case "$d" in *etcpak*|*astc*) sed -i 's/("arm64", "aarch64")/("arm64", "aarch64", "arm64_v8a")/' "$d/setup.py" ;; esac
     build "$d"
 done
+# Pure Python, but only published as source: Chaquopy wants a ready-made wheel.
+pip wheel --no-deps -w wheels rg-converters==3.2.2
 ls -l wheels
