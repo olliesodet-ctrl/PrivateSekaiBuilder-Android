@@ -1,4 +1,5 @@
 wheels/
+app/src/main/jniLibs/
 build/
 .gradle/
 __pycache__/

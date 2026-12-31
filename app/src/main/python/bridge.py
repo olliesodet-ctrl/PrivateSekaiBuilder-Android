@@ -7,6 +7,7 @@ import array
 import hashlib
 import io
 import json
+import subprocess
 import traceback
 import wave
 import warnings
@@ -15,6 +16,7 @@ from pathlib import Path
 
 import bases  # noqa: F401  (makes the app unpack the template files)
 import charts
+import ffmpeg
 import gs6_encode as gs6
 import package
 import reader
@@ -89,6 +91,22 @@ def write_wav(path, pcm):
         w.writeframes(pcm)
 
 
+# --- music video
+
+def make_video(folder, offset, seconds):
+    video = str(folder / "video")
+    if not ffmpeg.has_video(video):
+        raise SongError("The music video doesn't work. Try an mp4.")
+    try:
+        gs6._transcode_m1v(video, str(folder / "mv.m1v"), offset, limit=seconds)
+        gs6._transcode_usm(str(folder / "mv.usm"), str(folder / "mv.m1v"))
+    except subprocess.CalledProcessError as e:
+        print(e.stderr)
+        raise SongError("The music video can't be converted. Try an mp4.")
+    (folder / "video").unlink()
+    (folder / "mv.m1v").unlink()
+
+
 # --- making a song
 
 def cover_bundles(folder, name):
@@ -116,7 +134,7 @@ def pack(folder, _templates, _name, offset, voice_count, info_ios, _info_android
     offset, voice_count = int(offset), int(voice_count)
     wanted = json.loads(info_ios)
     info = {k: str(wanted.get(k) or "").strip()[:200] or "-" for k in package.TEXTS}
-    info.update(id=wanted["id"], asset=wanted["asset"], voices=wanted["voices"], mv=False,
+    info.update(id=wanted["id"], asset=wanted["asset"], voices=wanted["voices"], mv=bool(wanted.get("mv")),
                 duration=wanted["duration"], offset_ms=offset)
     ident = info["asset"]
 
@@ -128,6 +146,9 @@ def pack(folder, _templates, _name, offset, voice_count, info_ios, _info_android
             raise SongError(f"The {d} chart has no notes.")
         rows[d] = {"level": wanted["difficulties"][d]["level"], "notes": counts[d]}
     info["difficulties"] = rows
+
+    if info["mv"]:  # first, so a video that doesn't work is noticed before the slow parts
+        make_video(folder, offset, info["duration"])
 
     cover = Image.frombytes("RGBA", (740, 740), (folder / "cover.rgba").read_bytes()).convert("RGB")
     cover.save(folder / "jacket.png")
@@ -162,6 +183,8 @@ def pack(folder, _templates, _name, offset, voice_count, info_ios, _info_android
             name = f"{ident}_{n:02d}"
             gs6._compile_music(str(o / "music/long" / name), str(folder / f"long{n}.acb"), name, name, "long", base("long"))
             gs6._compile_music(str(o / "music/short" / name), str(folder / f"short{n}.acb"), name, f"{name}_short", "short", base("short"))
+        if info["mv"]:
+            gs6._compile_mv(str(o / "live/2dmode/original_mv" / ident), str(folder / "mv.usm"), ident, "original_mv", base("original_mv"))
         files = {"jacket.png": small.getvalue(), **{n: (o / n).read_bytes() for n in package.bundle_names(info)}}
         data = package.write(info, p, files)
         package.check_info(json.loads(zipfile.ZipFile(io.BytesIO(data)).read("sekaipv.json")))
