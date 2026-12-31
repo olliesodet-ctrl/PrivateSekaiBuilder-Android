@@ -3,7 +3,7 @@
 set -euo pipefail
 pip install cibuildwheel
 mkdir -p wheels src
-for p in lz4==4.4.5 brotli==1.2.0 texture2ddecoder==1.0.6 etcpak==0.9.15 astc_encoder_py==0.1.12 cricodecs==1.2.0 UnityPy==1.25.4; do
+for p in lz4==4.4.5 brotli==1.2.0 texture2ddecoder==1.0.6 etcpak==0.9.15 astc_encoder_py==0.1.12 cricodecs==1.2.0 rg-converters==3.2.2 UnityPy==1.25.4; do
     curl -sSfL --retry 5 --retry-all-errors -o "src/${p/==/-}.tar.gz" "$(curl -sSf --retry 5 --retry-all-errors "https://pypi.org/pypi/${p%==*}/${p#*==}/json" | python -c 'import json,sys;print(next(u["url"] for u in json.load(sys.stdin)["urls"] if u["packagetype"]=="sdist"))')"
 done
 unpack() {
@@ -29,16 +29,19 @@ sed -i 's/#include <flat_set>/#include <set>/; s/std::flat_set/std::set/g' "$d"/
 # Android wants extension modules linked to libpython, which this project's CMake files don't do.
 echo 'target_link_libraries(cricodecs PRIVATE "${CMAKE_FIND_ROOT_PATH}/lib/libpython3.13.so")' >> "$d"/PyCriCodecs/CMakeLists.txt
 CIBW_ENVIRONMENT='ANDROID_API_LEVEL=28 LDFLAGS="$LDFLAGS -static-libstdc++" CMAKE_ARGS=-DCMAKE_CXX_SCAN_FOR_MODULES=OFF' build "$d"
+d=$(unpack src/rg-converters-*.tar.gz)
+echo 'target_link_libraries(_rg_converters PRIVATE "${CMAKE_FIND_ROOT_PATH}/lib/libpython3.13.so")' >> "$d"/CMakeLists.txt
+CIBW_ENVIRONMENT='ANDROID_API_LEVEL=28 LDFLAGS="$LDFLAGS -static-libstdc++"' build "$d"
 sudo rm "$ndk/27.3.13750724"
 if [ -e "$ndk/27.saved" ]; then sudo mv "$ndk/27.saved" "$ndk/27.3.13750724"; fi
 
 for f in src/*.tar.gz; do
-    case "$f" in *cricodecs*) continue ;; esac
+    case "$f" in *cricodecs*|*rg-converters*) continue ;; esac
     d=$(unpack "$f")
     # These two only know the desktop names of 64-bit ARM.
     case "$d" in *etcpak*|*astc*) sed -i 's/("arm64", "aarch64")/("arm64", "aarch64", "arm64_v8a")/' "$d/setup.py" ;; esac
     build "$d"
 done
 # Pure Python, but only published as source: Chaquopy wants a ready-made wheel.
-pip wheel --no-deps -w wheels rg-converters==3.2.2
+pip wheel --no-deps -w wheels tpk_ar==0.2.4
 ls -l wheels

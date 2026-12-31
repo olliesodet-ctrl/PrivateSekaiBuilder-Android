@@ -16,7 +16,7 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.14.3" }
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         id: wheels
         with:
           path: wheels
@@ -24,6 +24,11 @@ jobs:
       - name: Build the Python parts for Android
         if: steps.wheels.outputs.cache-hit != 'true'
         run: set -o pipefail; bash tools/wheels.sh 2>&1 | tee build.log
+      - uses: actions/cache/save@v4
+        if: steps.wheels.outputs.cache-hit != 'true'
+        with:
+          path: wheels
+          key: wheels-${{ hashFiles('tools/wheels.sh') }}
       - name: Build the APK
         run: set -o pipefail; gradle --no-daemon assembleDebug 2>&1 | tee build.log
       - name: Publish it under Releases
