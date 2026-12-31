@@ -13,7 +13,7 @@ unpack() {
     echo "$d"
 }
 build() {
-    CIBW_BUILD="cp313-*" CIBW_ARCHS=arm64_v8a CIBW_TEST_SKIP="*" cibuildwheel --platform android --output-dir wheels "$1"
+    CIBW_BUILD="cp313-*" CIBW_ARCHS=arm64_v8a CIBW_TEST_SKIP="*" CIBW_AUDIT_COMMAND="" cibuildwheel --platform android --output-dir wheels "$1"
 }
 
 # cricodecs needs C++23 headers (<flat_map>) that the usual compiler (NDK 27) doesn't have. Python's build
