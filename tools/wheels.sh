@@ -23,7 +23,10 @@ yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" >/
 test -d "$ndk/29.0.14206865"
 if [ -e "$ndk/27.3.13750724" ]; then sudo mv "$ndk/27.3.13750724" "$ndk/27.saved"; fi
 sudo ln -s "$ndk/29.0.14206865" "$ndk/27.3.13750724"
-CIBW_ENVIRONMENT='LDFLAGS="$LDFLAGS -static-libstdc++" CMAKE_ARGS=-DCMAKE_CXX_SCAN_FOR_MODULES=OFF' build "$(unpack src/cricodecs-*.tar.gz)"
+d=$(unpack src/cricodecs-*.tar.gz)
+# Even NDK 29 has no <flat_set>. std::set does the same job in the two places it is used.
+sed -i 's/#include <flat_set>/#include <set>/; s/std::flat_set/std::set/g' "$d"/CriCodecs/src/usm/usm_reader.cpp "$d"/CriCodecs/src/cvm/cvm_reader.cpp
+CIBW_ENVIRONMENT='LDFLAGS="$LDFLAGS -static-libstdc++" CMAKE_ARGS=-DCMAKE_CXX_SCAN_FOR_MODULES=OFF' build "$d"
 sudo rm "$ndk/27.3.13750724"
 if [ -e "$ndk/27.saved" ]; then sudo mv "$ndk/27.saved" "$ndk/27.3.13750724"; fi
 
