@@ -8,7 +8,7 @@ cd /tmp/ffmpeg
 ./configure --target-os=android --arch=aarch64 --enable-cross-compile \
   --cc="$tools/aarch64-linux-android28-clang" --nm="$tools/llvm-nm" --ar="$tools/llvm-ar" \
   --ranlib="$tools/llvm-ranlib" --strip="$tools/llvm-strip" \
-  --disable-doc --disable-ffplay --disable-ffprobe --disable-network --disable-autodetect --enable-zlib \
+  --disable-indev=android_camera --disable-doc --disable-ffplay --disable-ffprobe --disable-network --disable-autodetect --enable-zlib \
   --extra-ldflags="-Wl,-z,max-page-size=16384"
 make -j"$(nproc)" ffmpeg
 mkdir -p "$root/app/src/main/jniLibs/arm64-v8a"
