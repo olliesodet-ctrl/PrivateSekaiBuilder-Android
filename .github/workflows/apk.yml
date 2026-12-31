@@ -33,7 +33,7 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk SongBuilder.apk
           gh release delete apk --yes --cleanup-tag || true
           gh release create apk SongBuilder.apk --target "$GITHUB_SHA" --title "Song Builder for Android" \
-            --notes "Tap SongBuilder.apk below to download. 64-bit Android 7 or newer."
+            --notes "Tap SongBuilder.apk below to download. 64-bit Android 9 or newer."
       - name: Report a failure where it can be read
         if: failure()
         env:
